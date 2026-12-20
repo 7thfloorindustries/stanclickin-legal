@@ -101,5 +101,3 @@ if __name__ == "__main__":
         main()
     except ValueError as error:
         sys.exit(str(error))
-
-# Intentional verifier change for the unmerged rule check.
