@@ -1,0 +1,40 @@
+name: Document links
+
+on:
+  push:
+    branches: [main, 'codex/legal-document-checks-20261220']
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  documents:
+    name: ${{ github.event_name == 'push' && 'Project guarantees v1 (push)' || 'Project guarantees v1 (merge)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the document revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /privacy.html
+            /terms.html
+            /.github/check_documents.py
+      - name: Check document links and destinations
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker="$RUNNER_TEMP/check_documents.py"
+          git show "$GITHUB_SHA:.github/check_documents.py" > "$checker"
+          if ! echo "8ac4f207ae04a80b308e64d46d7c90f22eb082c18241de78d02201dc1a999bd0  $checker" | sha256sum --check --status; then
+            echo "Document verifier checksum mismatch" >&2
+            exit 42
+          fi
+          python3 -IB "$checker"
